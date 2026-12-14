@@ -4,18 +4,34 @@ ENTRY = "LOCKED LOOK 1)REF:gen front/side/back/3-4+6 expressions+full-body;pick 
 
 
 def validate(text):
-    assert isinstance(text, str)
-    assert 1 <= len(text) <= 1000, len(text)
-    assert text.strip()
+    """Validate the entry against the bounty constraints.
+
+    The entry must be 1-1000 characters and cover all five required
+    sections (reference, shot, continuity, voice, QC) so a truncated
+    or incomplete draft can never be written out silently.
+    """
+    assert isinstance(text, str), "entry must be a string"
+    assert 1 <= len(text) <= 1000, f"entry length {len(text)} outside 1-1000"
+    assert text.strip(), "entry must not be blank"
+    for marker in ("1)REF:", "2)SHOT:", "3)CONTINUITY:", "4)VOICE:", "5)QC:"):
+        assert marker in text, f"missing required section {marker}"
+    assert "FIX drift:" in text, "missing drift-fix guidance"
     text.encode("utf-8")
     return text
 
 
 def main():
-    text = validate(ENTRY)
+    """Write the validated entry to /output/entry.txt.
+
+    Strips only surrounding whitespace before validation so the
+    character budget is spent on content, then writes exactly the
+    validated text (no trailing newline) to keep the count stable.
+    """
+    text = validate(ENTRY.strip())
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(text)
+    print(f"wrote {len(text)} chars to /output/entry.txt")
 
 
 if __name__ == "__main__":
